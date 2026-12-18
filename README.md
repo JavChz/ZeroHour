@@ -8,10 +8,10 @@ ZeroHour is a React-based application for creating and sharing countdown timers.
 
 ## Features
 
-- **URL-Based State**: Timer configurations (start date, target, and title) are encoded in the URL (`?title=...&start=...&targetType=...`), allowing for easy sharing without a backend.
-- **Responsive UI**: Built with Tailwind CSS v4, supporting both Light and Dark modes. Theme preferences are saved in `localStorage`.
-- **Progress Tracking**: Displays time elapsed, time remaining, and a high-precision progress bar.
-- **Native Data Input**: Uses native browser interfaces for date and time selection to balance usability and mobile compatibility.
+- **URL-Based State**: Timer configurations (start date, target, and title) are encoded in the URL (`?title=...&start=...&targetType=...&targetValue=...`), allowing for easy sharing and bookmarking without a backend.
+- **High-Contrast UI**: Built with Tailwind CSS v4, supporting both Light and Dark modes with high legibility. Theme preferences are saved in `localStorage`.
+- **Progress Tracking**: Displays time remaining, time elapsed, and a high-precision progress bar.
+- **Native Date & Time Picker**: Uses native browser date and time selection with quick duration presets (`7d`, `14d`, `21d`, `30d`, `60d`, `90d`, `180d`, `365d`).
 
 ## Live Demo
 Check out the project live at: [https://javchz.github.io/ZeroHour/](https://javchz.github.io/ZeroHour/)
@@ -21,7 +21,8 @@ Check out the project live at: [https://javchz.github.io/ZeroHour/](https://javc
 - React + Vite
 - Tailwind CSS v4
 - `date-fns` for date manipulation
-- Google Fonts & Material Symbols
+- Lucide React icons
+- Atkinson Hyperlegible & Chivo Mono fonts
 
 ## Local Setup
 
@@ -33,6 +34,7 @@ Check out the project live at: [https://javchz.github.io/ZeroHour/](https://javc
 1. Clone the repository:
    ```sh
    git clone https://github.com/JavChz/ZeroHour.git
+   cd ZeroHour
    ```
 2. Install dependencies:
    ```sh
@@ -43,12 +45,12 @@ Check out the project live at: [https://javchz.github.io/ZeroHour/](https://javc
    npm run dev
    ```
 
-### Deployment
-To deploy to GitHub Pages, use the provided npm script:
+### Deployment to GitHub Pages
+To build and deploy to the `gh-pages` branch, run:
 ```sh
 npm run deploy
 ```
-This command builds the project into the `dist` directory and pushes it to the `gh-pages` branch.
+This automatically runs `predeploy` (`npm run build`) to compile the production bundle into `dist/` and uses `gh-pages -d dist` to push it to the `gh-pages` branch.
 
 ## License
 Distributed under the MIT License.

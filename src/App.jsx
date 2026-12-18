@@ -2,83 +2,145 @@ import { useState, useEffect } from 'react'
 import Wizard from './components/Wizard'
 import TimerView from './components/TimerView'
 import ThemeToggle from './components/ThemeToggle'
-import WebGLBackground from './components/WebGLBackground'
+
+function formatDocumentTitle(hasTimer, titleParam) {
+  if (!hasTimer) return 'ZeroHour'
+  const trimmed = (titleParam || '').trim()
+  return trimmed ? `Countdown to ${trimmed}` : 'ZeroHour'
+}
 
 function App() {
   const [params, setParams] = useState(() => new URLSearchParams(window.location.search))
-  
-  const [theme, setTheme] = useState(() => {
+  const [draft, setDraft] = useState(null)
+
+  const [storedTheme, setStoredTheme] = useState(() => {
     if (typeof window !== 'undefined') {
-       return localStorage.getItem('theme') || 
-         (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      const saved = localStorage.getItem('theme')
+      return saved === 'dark' || saved === 'light' ? saved : null
+    }
+    return null
+  })
+
+  const [systemTheme, setSystemTheme] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     }
     return 'light'
   })
 
   useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleChange = (e) => {
+      setSystemTheme(e.matches ? 'dark' : 'light')
+    }
+    media.addEventListener('change', handleChange)
+    return () => media.removeEventListener('change', handleChange)
+  }, [])
+
+  const theme = storedTheme ?? systemTheme
+
+  useEffect(() => {
     const root = document.documentElement
     if (theme === 'dark') {
-       root.classList.add('dark')
+      root.classList.add('dark')
     } else {
-       root.classList.remove('dark')
+      root.classList.remove('dark')
     }
-    localStorage.setItem('theme', theme)
   }, [theme])
+
+  const handleSelectTheme = (nextTheme) => {
+    setStoredTheme(nextTheme)
+    localStorage.setItem('theme', nextTheme)
+  }
 
   useEffect(() => {
     const handlePopState = () => {
+      setDraft(null)
       setParams(new URLSearchParams(window.location.search))
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
+  const hasTimerParams =
+    params.has('title') &&
+    params.has('start') &&
+    params.has('targetType') &&
+    params.has('targetValue')
+
+  useEffect(() => {
+    document.title = formatDocumentTitle(hasTimerParams, params.get('title'))
+  }, [hasTimerParams, params])
+
   const startTimer = (title, startDate, targetGoalType, targetGoalValue) => {
     const newParams = new URLSearchParams()
     newParams.set('title', title)
     newParams.set('start', startDate)
-    newParams.set('targetType', targetGoalType) // 'days' or 'date'
-    newParams.set('targetValue', targetGoalValue)
-    
-    // Update URL without reload
+    newParams.set('targetType', targetGoalType)
+    newParams.set('targetValue', String(targetGoalValue))
+
     const newUrl = `${window.location.pathname}?${newParams.toString()}`
     window.history.pushState({}, '', newUrl)
+    setDraft(null)
     setParams(newParams)
+    document.title = formatDocumentTitle(true, title)
+  }
+
+  const resetToNew = () => {
+    setDraft(null)
+    window.history.pushState({}, '', window.location.pathname)
+    setParams(new URLSearchParams())
+    document.title = 'ZeroHour'
   }
 
   const editTimer = () => {
+    setDraft({
+      title: params.get('title') || '',
+      start: params.get('start') || '',
+      targetType: params.get('targetType') || 'days',
+      targetValue: params.get('targetValue') || '21',
+    })
     window.history.pushState({}, '', window.location.pathname)
-    setParams(new URLSearchParams(window.location.search))
+    setParams(new URLSearchParams())
+    document.title = 'ZeroHour'
   }
 
-  const hasTimerParams = params.has('title') && params.has('start') && params.has('targetType') && params.has('targetValue')
-
   return (
-    <div className="min-h-screen relative flex flex-col items-center justify-center p-4 sm:p-8 transition-colors duration-300">
-      
-      {/* Dynamic WebGL Background */}
-      <WebGLBackground theme={theme} />
+    <div className="w-full max-w-5xl mx-auto px-6 sm:px-10 min-h-screen flex flex-col font-sans">
+      <header className="py-6 flex items-center justify-between text-sm">
+        <button
+          type="button"
+          onClick={resetToNew}
+          className="font-medium text-black dark:text-white hover:underline underline-offset-4 cursor-pointer focus:outline-none focus-visible:underline"
+        >
+          ZeroHour
+        </button>
 
-      <div className="absolute top-4 right-4 z-50 flex items-center gap-2">
-         {hasTimerParams && (
-           <button 
-             onClick={editTimer} 
-             className="flex items-center gap-2 px-4 py-2 bg-white/70 dark:bg-slate-800/70 backdrop-blur-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition shadow-sm font-medium text-sm cursor-pointer"
-           >
-              <span className="material-symbols-outlined text-[18px]">edit</span> 
-              <span>New</span>
-           </button>
-         )}
-         <ThemeToggle theme={theme} setTheme={setTheme} />
-      </div>
+        <div className="flex items-center gap-5">
+          {hasTimerParams && (
+            <button
+              type="button"
+              onClick={resetToNew}
+              className="text-[#666666] dark:text-[#888888] hover:text-black dark:hover:text-white hover:underline underline-offset-4 cursor-pointer focus:outline-none focus-visible:underline"
+            >
+              new
+            </button>
+          )}
+          <ThemeToggle theme={theme} setTheme={handleSelectTheme} />
+        </div>
+      </header>
 
-      <div className="w-full max-w-4xl z-10 w-full h-full flex flex-col justify-center">
+      <main className="flex-1 flex flex-col justify-center py-8 sm:py-12">
         {hasTimerParams ? (
-          <TimerView params={params} />
+          <TimerView params={params} onEdit={editTimer} />
         ) : (
-          <Wizard onStart={startTimer} />
+          <Wizard
+            key={draft ? `edit-${draft.start}-${draft.targetValue}` : 'new'}
+            onStart={startTimer}
+            initialValues={draft}
+          />
         )}
-      </div>
+      </main>
     </div>
   )
 }
